@@ -5,6 +5,11 @@ import UndertoneKit
 
 final class UndertoneAppDelegate: NSObject, NSApplicationDelegate {
     private var observer: NSObjectProtocol?
+    /// The studio model, handed over by the App once its window appears: the delegate is created
+    /// before the App's state exists. Weak, so the delegate never keeps the model alive.
+    weak var model: StudioModel?
+    /// Shows the studio window again after it was closed.
+    var showStudio: (() -> Void)?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         observer = NotificationCenter.default.addObserver(
@@ -21,6 +26,42 @@ final class UndertoneAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    /// New Gradient and Copy Image, which work with the window closed.
+    func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
+        Self.dockMenu(for: model, target: self)
+    }
+
+    static func dockMenu(for model: StudioModel?, target: UndertoneAppDelegate) -> NSMenu? {
+        guard let model else { return nil }
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        for (title, action, isEnabled) in [
+            ("New Gradient", #selector(newGradient), true),
+            ("Copy Image", #selector(copyImage), Self.canCopyImage(hasGradient: model.currentGradient != nil, isRendering: model.isRendering))
+        ] {
+            let item = menu.addItem(withTitle: title, action: action, keyEquivalent: "")
+            item.target = target
+            item.isEnabled = isEnabled
+        }
+        return menu
+    }
+
+    /// Copy Image needs a gradient and no export already rendering.
+    static func canCopyImage(hasGradient: Bool, isRendering: Bool) -> Bool { hasGradient && !isRendering }
+
+    @objc private func newGradient() {
+        model?.newGradient()
+        if let studio = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("studio") == true }) {
+            if studio.isMiniaturized { studio.deminiaturize(nil) }
+            studio.makeKeyAndOrderFront(nil)
+            NSApp.activate()
+        } else {
+            showStudio?()
+        }
+    }
+
+    @objc private func copyImage() { model?.copyImage() }
 
     /// Styles the studio window only. Panels, alerts, the color panel and About keep their own chrome.
     /// SwiftUI names the scene's window after its id ("studio", or "studio-AppWindow-1").
@@ -74,6 +115,7 @@ nonisolated enum BundleIDMigration {
 @main
 struct UndertoneApp: App {
     @NSApplicationDelegateAdaptor(UndertoneAppDelegate.self) private var appDelegate
+    @Environment(\.openWindow) private var openWindow
     @State private var model: StudioModel
     /// The About window's live gradient, shared by its backdrop and its palette signature.
     @State private var aboutGradient = AboutGradient()
@@ -89,6 +131,10 @@ struct UndertoneApp: App {
             ContentView()
                 .environment(model)
                 .providesHostingWindow()
+                .onAppear {
+                    appDelegate.model = model
+                    appDelegate.showStudio = { [openWindow] in openWindow(id: "studio") }
+                }
                 // ContentView sets the minimum width, which depends on whether the inspector is open.
                 .frame(minHeight: 660)
         }
