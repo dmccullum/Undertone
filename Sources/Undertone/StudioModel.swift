@@ -1297,6 +1297,11 @@ import UniformTypeIdentifiers
         return url
     }
 
+    /// What Share… hands out: the artwork as the named PNG `dragFile()` produces. Nil with no gradient open.
+    var shareItem: GradientImageFile? {
+        currentGradient == nil ? nil : GradientImageFile(recipe: recipe, name: exportFileName(extension: "png"))
+    }
+
     /// Writes the drag file in the background so it's ready before the next drag.
     private func prepareDragFile() {
         let snapshot = recipe, name = exportFileName(extension: "png")
@@ -1308,7 +1313,7 @@ import UniformTypeIdentifiers
         }
     }
 
-    nonisolated private static func writeDragFile(_ recipe: GradientRecipe, name: String) throws -> URL {
+    nonisolated static func writeDragFile(_ recipe: GradientRecipe, name: String) throws -> URL {
         let image = try RenderEngine.render(recipe, width: recipe.width, height: recipe.height)
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("Undertone Drags", isDirectory: true)
             .appendingPathComponent(UUID().uuidString, isDirectory: true)

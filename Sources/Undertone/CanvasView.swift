@@ -36,7 +36,13 @@ struct StudioCanvas: View {
                 Button { model.copyImage() } label: { Label("Copy Image", systemImage: "doc.on.doc") }
                     .help("Copy the full-size image (⇧⌘C)")
                     .disabled(model.isRendering)
-                Button { model.exportImage() } label: { Label("Export Image…", systemImage: "square.and.arrow.up") }
+                if let item = model.shareItem {
+                    ShareLink(item: item, preview: SharePreview(item.name, image: model.preview.map(Image.init(nsImage:)) ?? Image(nsImage: NSImage()))) {
+                        Label("Share…", systemImage: "square.and.arrow.up")
+                    }
+                    .help("Share the full-size PNG")
+                }
+                Button { model.exportImage() } label: { Label("Export Image…", systemImage: "square.and.arrow.down") }
                     .help("Export a PNG or JPEG (⌘E)")
                     .disabled(model.isRendering)
             }

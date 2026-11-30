@@ -165,6 +165,11 @@ struct StudioCommands: Commands {
             Button("Copy Image") { model.copyImage() }
                 .keyboardShortcut("c", modifiers: [.command, .shift])
                 .disabled(model.isRendering)
+            if let item = model.shareItem {
+                ShareLink("Share…", item: item, preview: SharePreview(item.name, image: model.preview.map(Image.init(nsImage:)) ?? Image(nsImage: NSImage())))
+            } else {
+                Button("Share…") {}.disabled(true)
+            }
             Button("Export Recipe…") { model.exportRecipe() }
                 .keyboardShortcut("e", modifiers: [.command, .option])
         }

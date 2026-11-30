@@ -56,3 +56,21 @@ final class ExportTests: XCTestCase {
         XCTAssertEqual(tonal.mode, .tonal)
     }
 }
+
+final class ShareTests: XCTestCase {
+    @MainActor func testShareItemIsTheNamedPNGAtTheRecipesSize() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let model = StudioModel(directory: directory)
+        model.setCanvasSize(width: 320, height: 180)
+        let item = try XCTUnwrap(model.shareItem)
+        XCTAssertEqual(item.name, model.exportFileName(extension: "png"))
+        XCTAssertTrue(item.name.hasSuffix(" 320x180.png"))
+
+        let url = try await item.write()
+        XCTAssertEqual(url.lastPathComponent, item.name)
+        let decoded = try XCTUnwrap(NSBitmapImageRep(data: Data(contentsOf: url)))
+        XCTAssertEqual(decoded.pixelsWide, 320)
+        XCTAssertEqual(decoded.pixelsHigh, 180)
+    }
+}

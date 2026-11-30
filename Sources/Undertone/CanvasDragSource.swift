@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 import UndertoneKit
+import UniformTypeIdentifiers
 
 /// Drags the artwork out as a PNG. The pasteboard carries both a real file URL and the PNG data, so
 /// Finder gets a properly named file, browsers (Canva and other web apps) get a file upload, and apps
@@ -66,10 +67,13 @@ final class DragSourceView: NSView, NSDraggingSource {
     /// The canvas's right-click menu, built here because this view receives the canvas's mouse events.
     override func menu(for event: NSEvent) -> NSMenu? {
         guard let model else { return nil }
+        let point = convert(event.locationInWindow, from: nil)
         let menu = NSMenu()
         menu.autoenablesItems = false
         let copy = item("Copy Image") { model.copyImage() }
         let export = item("Export Image…") { model.exportImage() }
+        let share = item("Share…") { [weak self] in self?.share(from: point) }
+        share.isEnabled = model.shareItem != nil
         copy.isEnabled = !model.isRendering
         export.isEnabled = !model.isRendering
         let style = NSMenuItem(title: "Style", action: nil, keyEquivalent: "")
@@ -79,8 +83,29 @@ final class DragSourceView: NSView, NSDraggingSource {
             choice.state = model.recipe.mode == mode ? .on : .off
             return choice
         }
-        menu.items = [copy, export, .separator(), item("Randomize") { model.randomize() }, style]
+        menu.items = [export, .separator(), copy, share, .separator(), item("Randomize") { model.randomize() }, style]
         return menu
+    }
+
+    private var sharePicker: NSSharingServicePicker?
+
+    /// Shows the share picker at `point`. The PNG is rendered in the background once a destination
+    /// asks for it, so the menu action returns at once.
+    private func share(from point: NSPoint) {
+        guard let file = model?.shareItem else { return }
+        let provider = NSItemProvider()
+        provider.suggestedName = (file.name as NSString).deletingPathExtension
+        provider.registerFileRepresentation(forTypeIdentifier: UTType.png.identifier, fileOptions: [], visibility: .all) { completion in
+            let progress = Progress(totalUnitCount: 1)
+            Task.detached(priority: .userInitiated) {
+                defer { progress.completedUnitCount = 1 }
+                do { completion(try await file.write(), false, nil) } catch { completion(nil, false, error) }
+            }
+            return progress
+        }
+        let picker = NSSharingServicePicker(items: [NSPreviewRepresentingActivityItem(item: provider, title: file.name, image: model?.preview, icon: nil)])
+        sharePicker = picker
+        picker.show(relativeTo: NSRect(x: point.x, y: point.y, width: 1, height: 1), of: self, preferredEdge: .minY)
     }
 
     private func item(_ title: String, _ handler: @escaping () -> Void) -> NSMenuItem {
