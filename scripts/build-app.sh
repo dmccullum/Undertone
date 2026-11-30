@@ -1,11 +1,59 @@
 #!/bin/zsh
 set -eu
 cd "$(dirname "$0")/.."
-swift build -c release --disable-sandbox
+BUNDLE_ID="com.danielmccullum.Undertone"
+
+# Shortcuts only finds App Intents through Metadata.appintents, which Xcode makes from the
+# compile-time values the compiler records for these protocols. SwiftPM doesn't, so ask the
+# compiler for them here (the same list Xcode uses) and run Xcode's extractor below, as
+# Granular and Glamshot do. Release builds are whole-module, so each module writes one file;
+# the intents live in the Undertone module, which compiles after UndertoneKit.
+INTENTS_DIR="$PWD/.build/appintents"
+CONST_VALUES="$INTENTS_DIR/Undertone.swiftconstvalues"
+mkdir -p "$INTENTS_DIR"
+print -r -- '["AppIntent","EntityQuery","AppEntity","TransientEntity","AppEnum","AppShortcutProviding","AppShortcutsProvider","AnyResolverProviding","AppIntentsPackage","DynamicOptionsProvider","_IntentValueRepresentable","_AssistantIntentsProvider","_GenerativeFunctionExtractable"]' \
+    > "$INTENTS_DIR/protocols.json"
+build_release() {
+    swift build -c release --disable-sandbox \
+        -Xswiftc -emit-const-values-path -Xswiftc "$CONST_VALUES" \
+        -Xswiftc -Xfrontend -Xswiftc -const-gather-protocols-file \
+        -Xswiftc -Xfrontend -Xswiftc "$INTENTS_DIR/protocols.json"
+}
+build_release
+# When UndertoneKit is recompiled and Undertone isn't, the file is left holding UndertoneKit's
+# values, which name no intents. Compile Undertone again so it writes its own.
+if ! grep -q '"Undertone\.' "$CONST_VALUES" 2>/dev/null; then
+    touch Sources/Undertone/AppIntents.swift
+    build_release
+fi
+
 APP="$PWD/build/Undertone.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp .build/release/Undertone "$APP/Contents/MacOS/Undertone"
+
+print -rl -- "$PWD"/Sources/Undertone/*.swift > "$INTENTS_DIR/sources.txt"
+print -r -- "$CONST_VALUES" > "$INTENTS_DIR/constvalues.txt"
+xcrun appintentsmetadataprocessor \
+    --toolchain-dir "$(xcode-select -p)/Toolchains/XcodeDefault.xctoolchain" \
+    --module-name Undertone \
+    --sdk-root "$(xcrun --sdk macosx --show-sdk-path)" \
+    --xcode-version "$(xcodebuild -version | awk '/Build version/ { print $3 }')" \
+    --platform-family macOS \
+    --deployment-target 26.0 \
+    --bundle-identifier "$BUNDLE_ID" \
+    --target-triple "$(uname -m)-apple-macos26.0" \
+    --binary-file "$APP/Contents/MacOS/Undertone" \
+    --source-file-list "$INTENTS_DIR/sources.txt" \
+    --swift-const-vals-list "$INTENTS_DIR/constvalues.txt" \
+    --output "$APP/Contents/Resources" \
+    --compile-time-extraction \
+    --deployment-aware-processing \
+    --no-app-shortcuts-localization >/dev/null
+if [[ ! -f "$APP/Contents/Resources/Metadata.appintents/extract.actionsdata" ]]; then
+    echo "App Intents metadata wasn’t generated; Shortcuts won’t see Undertone’s actions." >&2
+    exit 70
+fi
 
 # SwiftPM stamps the binary's SDK version with the deployment target (26.0), so AppKit treats the
 # app as built against the 26 SDK and withholds behavior that newer SDKs opt into. Record the real

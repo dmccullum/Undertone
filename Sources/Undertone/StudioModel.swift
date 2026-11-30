@@ -8,7 +8,7 @@ import UniformTypeIdentifiers
     private static let canvasWidthPreference = "canvasWidth"
     private static let canvasHeightPreference = "canvasHeight"
     private static let currentGradientPreference = "currentGradientID"
-    static let maximumStops = 8
+    nonisolated static let maximumStops = 8
     static let colorLimitMessage = "A gradient can use up to eight colors"
     /// Longest side of the preview image. On the GPU the canvas draws itself at full resolution
     /// (`MetalCanvas`), so this image only feeds the blurred backdrop; on the CPU it is the canvas.
@@ -1229,13 +1229,18 @@ import UniformTypeIdentifiers
 
     // MARK: - Export
 
-    static func fileSafe(_ name: String) -> String {
+    nonisolated static func fileSafe(_ name: String) -> String {
         let cleaned = name.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-").trimmingCharacters(in: .whitespacesAndNewlines)
         return cleaned.isEmpty ? "Undertone" : cleaned
     }
 
     func exportFileName(extension ext: String) -> String {
-        "\(Self.fileSafe(currentName)) \(recipe.width)x\(recipe.height).\(ext)"
+        Self.exportFileName(name: currentName, width: recipe.width, height: recipe.height, extension: ext)
+    }
+
+    /// "Dusk 2160x2880.png": the name every exported, dragged, shared and Shortcuts image carries.
+    nonisolated static func exportFileName(name: String, width: Int, height: Int, extension ext: String) -> String {
+        "\(fileSafe(name)) \(width)x\(height).\(ext)"
     }
 
     private func renderExport(failureTitle: String, completion: @escaping (CGImage, GradientRecipe) throws -> Void) {
@@ -1389,7 +1394,7 @@ import UniformTypeIdentifiers
         } catch { fail("Couldn’t Import Recipe", error) }
     }
 
-    static func validatedRecipe(from data: Data) throws -> GradientRecipe {
+    nonisolated static func validatedRecipe(from data: Data) throws -> GradientRecipe {
         let candidate = try JSONDecoder().decode(GradientRecipe.self, from: data)
         let unitValues = [candidate.flow, candidate.softness, candidate.swirl, candidate.grain, candidate.gradientPosition, candidate.easing, candidate.colorArc]
         guard (0...maximumStops).contains(candidate.stops.count),
