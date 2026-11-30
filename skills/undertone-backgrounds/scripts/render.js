@@ -23,6 +23,10 @@
  *   --format png|jpg   jpg needs macOS sips
  *   --out PATH         file, or a base path when rendering several sizes ("-1x1.png" is appended)
  *   --save-recipe      also write <out>.undertone, importable in the app
+ *   --tiles N          carousel: treat the recipe as one strip N cards wide and write N files
+ *                      (<out>-01.png …), each at --size. Points are remapped per card, so the
+ *                      cards line up as one field at full resolution (a single strip is capped
+ *                      at 8192 px, which is too small for 2x cards).
  *
  * Prints one JSON line per file written.
  */
@@ -148,6 +152,25 @@ function main() {
   const out = String(args.out || "undertone");
   const base = out.replace(/\.(png|jpe?g)$/i, "");
   fs.mkdirSync(path.dirname(path.resolve(base)), { recursive: true });
+
+  const tiles = Number(args.tiles || 0);
+  if (tiles > 1) {
+    const size = sizes[0];
+    if (recipe.organicFlow === "classic") console.error("Note: --tiles ignores the Classic warp's continuity across cards.");
+    for (let i = 0; i < tiles; i++) {
+      const file = `${base}-${String(i + 1).padStart(2, "0")}.${format}`;
+      const started = Date.now();
+      const png = encodePNG(Undertone.render(recipe, size.width, size.height, { index: i, count: tiles }), size.width, size.height);
+      if (format === "jpg") {
+        const temp = `${file}.tmp.png`;
+        fs.writeFileSync(temp, png);
+        execFileSync("sips", ["-s", "format", "jpeg", "-s", "formatOptions", "95", temp, "--out", file], { stdio: "ignore" });
+        fs.unlinkSync(temp);
+      } else fs.writeFileSync(file, png);
+      console.log(JSON.stringify({ file: path.resolve(file), width: size.width, height: size.height, tile: i + 1, ms: Date.now() - started }));
+    }
+    return;
+  }
 
   for (const size of sizes) {
     const file = sizes.length === 1 && /\.(png|jpe?g)$/i.test(out) ? out : `${base}-${size.label}.${format}`;

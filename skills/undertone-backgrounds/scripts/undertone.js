@@ -261,11 +261,15 @@
     const { width: w, height: h } = scene;
     const pixels = new Uint8ClampedArray(w * h * 4);
     const color = [0, 0, 0];
+    // Optional tile: { index, count } renders card `index` of a strip `count` cards wide, so a
+    // carousel background can be rendered card by card at full resolution (the strip itself
+    // would exceed the 8192 px limit). Grain stays local to each card.
+    const tile = arguments[3] && arguments[3].count > 1 ? arguments[3] : null;
     for (let row = 0; row < h; row++) {
       const y = normalized(row, h);
       for (let column = 0; column < w; column++) {
         if (scene.hasColors) {
-          const x = normalized(column, w);
+          const x = tile ? (tile.index * w + column) / (tile.count * w - 1) : normalized(column, w);
           if (scene.xWarp) organicColor(scene, x + scene.xWarp[row], y + scene.yWarp[column], color);
           else organicColor(scene, x, y, color);
         } else {

@@ -54,6 +54,12 @@ node ~/.claude/skills/undertone-backgrounds/scripts/render.js \
 - `--format jpg` converts through macOS `sips` at quality 95.
 - `--save-recipe` writes `<out>.undertone`; File → Import Recipe in the app opens it for
   hand-tuning.
+- `--tiles N` renders a carousel background: the recipe is one strip N cards wide, written as
+  `<out>-01.png` … at `--size` each, lined up as one continuous field. Use it instead of
+  rendering a wide strip and slicing: the renderer caps a side at 8192 px, so a 7-card strip
+  can't reach 2× card resolution. Render social cards at 2× (`--size instagram`, 2160×2880,
+  for 1080×1440) so they stay sharp after a Canva import. Grain is per card; Classic flow's
+  warp isn't continuous across cards.
 - Each file written prints one JSON line with its path, size and render time. 1080×1350 takes
   about 0.5 s.
 
