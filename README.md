@@ -28,7 +28,7 @@
 - **Names.** Gradients are named from their colors until you rename them. The dice button in Gradient › Rename… suggests another name from the colors.
 - **Canvas sizes.** Presets for Instagram (2160 × 2880), Square (2048 × 2048) and Story (1440 × 2560), plus a custom size.
 - **Export.** Save an image with ⌘E, copy it with ⇧⌘C, or drag the canvas into Finder or another app. Files are named like `Harbor Hush 2160x2880.png`.
-- **Recipes.** Export a gradient as a `.undertone.json` file and import it on another Mac.
+- **Recipes.** Export a gradient as a `.undertone` file (JSON) and import it on another Mac. Double-clicking a `.undertone` file in Finder, or dropping it on the Dock icon, adds it to the library and opens it. Import Recipe also reads `.undertone.json` and `.json` recipes written by earlier versions.
 - **GPU rendering.** Metal renders the canvas and exports. At launch Undertone compares GPU output with the CPU renderer and falls back to the CPU if any pixel differs by more than 2/255.
 
 ## Install
@@ -55,7 +55,7 @@ swift test             # renderer, export, library and naming tests
 
 Use the release configuration for `swift run`: the CPU renderer is much slower in debug builds. You can also open `Package.swift` in Xcode. The one package dependency is DMKit.
 
-`UndertoneKit` is the renderer as a library product: it decodes `.undertone.json` recipes and renders them to a `CGImage`, using Foundation, CoreGraphics and Metal only. Other apps add it with `.package(url: "https://github.com/dmccullum/Undertone.git", from: "0.1.0")`.
+`UndertoneKit` is the renderer as a library product: it decodes `.undertone` recipes (and the earlier `.undertone.json`) and renders them to a `CGImage`, using Foundation, CoreGraphics and Metal only. Other apps add it with `.package(url: "https://github.com/dmccullum/Undertone.git", from: "0.1.0")`.
 
 ## Keyboard shortcuts
 

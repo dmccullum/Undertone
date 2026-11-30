@@ -4,7 +4,7 @@ description: >-
   Render Undertone's Organic gradient with film grain as a background image (PNG/JPEG) or inside
   an HTML page or artifact. Use when the user wants a gradient, grainy, soft-color or "Undertone"
   background for a social post, ad, story, promo, slide, banner or web page, wants backgrounds
-  at 1x1 / 4x5 / 9x16, or hands over an .undertone.json recipe to render. Output matches the
+  at 1x1 / 4x5 / 9x16, or hands over an .undertone recipe (or an older .undertone.json) to render. Output matches the
   Undertone Mac app's renderer pixel for pixel.
 ---
 
@@ -18,7 +18,7 @@ render as Organic.
 
 ## Recipe
 
-A recipe is the JSON the app exports as `.undertone.json`. Keys that matter:
+A recipe is the JSON the app exports as `.undertone` (earlier versions wrote `.undertone.json`; both read the same). Keys that matter:
 
 | Key | Range | Effect |
 | --- | --- | --- |
@@ -49,10 +49,10 @@ node ~/.claude/skills/undertone-backgrounds/scripts/render.js \
   doubles the presets.
 - Several sizes write `out/promo-1x1.png`, `out/promo-4x5.png`, … A single size with an
   `.png`/`.jpg` `--out` writes exactly that file.
-- `--recipe file.undertone.json` renders a recipe from the app; other flags override its values.
+- `--recipe file.undertone` renders a recipe from the app (`.undertone.json` and `.json` files work too); other flags override its values.
 - `--ring` places `--colors` evenly on a ring instead of at seeded positions.
 - `--format jpg` converts through macOS `sips` at quality 95.
-- `--save-recipe` writes `<out>.undertone.json`; File → Import Recipe in the app opens it for
+- `--save-recipe` writes `<out>.undertone`; File → Import Recipe in the app opens it for
   hand-tuning.
 - Each file written prints one JSON line with its path, size and render time. 1080×1350 takes
   about 0.5 s.

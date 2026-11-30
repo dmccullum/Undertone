@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 import XCTest
 @testable import UndertoneKit
 
-/// Renders every `.undertone.json`/`.json` recipe in a folder to PNG, for visual before/after checks.
+/// Renders every `.undertone`, `.undertone.json` and `.json` recipe in a folder to PNG, for visual before/after checks.
 ///
 ///     UNDERTONE_RENDER_IN=recipes UNDERTONE_RENDER_OUT=out swift test -c release --filter SampleRenderTests
 final class SampleRenderTests: XCTestCase {
@@ -18,7 +18,7 @@ final class SampleRenderTests: XCTestCase {
         let inputURL = URL(fileURLWithPath: input), outputURL = URL(fileURLWithPath: output)
         try FileManager.default.createDirectory(at: outputURL, withIntermediateDirectories: true)
         let files = try FileManager.default.contentsOfDirectory(at: inputURL, includingPropertiesForKeys: nil)
-            .filter { $0.pathExtension == "json" }
+            .filter { ["undertone", "json"].contains($0.pathExtension.lowercased()) }
         XCTAssertFalse(files.isEmpty)
         for file in files {
             let recipe = try JSONDecoder().decode(GradientRecipe.self, from: Data(contentsOf: file))

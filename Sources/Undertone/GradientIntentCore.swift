@@ -44,13 +44,6 @@ nonisolated enum GradientIntentCore {
         do { return try StudioModel.validatedRecipe(from: data) } catch { throw Failure.unreadableRecipe }
     }
 
-    /// The recipe's file name without its extension: "Dusk.undertone.json" and "Dusk.json" are "Dusk".
-    static func baseName(ofRecipeFileNamed filename: String) -> String {
-        var name = filename
-        for suffix in [".json", ".undertone"] where name.lowercased().hasSuffix(suffix) { name = String(name.dropLast(suffix.count)) }
-        return name
-    }
-
     /// Renders the recipe at its own size, off the caller's thread.
     @concurrent static func pngData(for recipe: GradientRecipe) async throws -> Data {
         try StudioModel.encoded(RenderEngine.render(recipe, width: recipe.width, height: recipe.height))

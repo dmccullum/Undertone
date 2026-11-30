@@ -88,7 +88,7 @@ struct RenderGradientFromRecipeIntent: AppIntent {
         do {
             let recipe = try GradientIntentCore.recipe(fromFileData: recipeFile.data)
             let data = try await GradientIntentCore.pngData(for: recipe)
-            let base = GradientIntentCore.baseName(ofRecipeFileNamed: recipeFile.filename)
+            let base = RecipeFile.baseName(ofFileNamed: recipeFile.filename)
             return .result(value: IntentFile(data: data, filename: GradientIntentCore.fileName(name: base, recipe: recipe), type: .png))
         } catch let failure as GradientIntentCore.Failure {
             throw GradientIntentError.failed(failure)

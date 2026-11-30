@@ -9,7 +9,7 @@
  *   Undertone.renderToCanvas(recipe, canvas, w?, h?) -> canvas (browser)
  *   Undertone.layout(colors, options)                -> recipe with seeded point positions
  *
- * A recipe uses the keys of an exported .undertone.json file. Only the Organic style is ported;
+ * A recipe uses the keys of an exported .undertone file. Only the Organic style is ported;
  * other modes render as Organic.
  */
 (function (root) {
@@ -320,7 +320,7 @@
     });
   }
 
-  /** The recipe as .undertone.json text the app can import (the seed is written as a bare integer). */
+  /** The recipe as .undertone file text the app can import (the seed is written as a bare integer). */
   function toRecipeJSON(recipe) {
     const full = Object.assign({}, DEFAULTS, recipe, { mode: "organic", version: 5 });
     const seed = toSeed(full.seed).toString();
@@ -328,7 +328,7 @@
     return JSON.stringify(full, null, 2).replace('"__SEED__"', seed);
   }
 
-  /** Parses .undertone.json text, keeping a 64-bit seed exact. */
+  /** Parses .undertone file text, keeping a 64-bit seed exact. */
   function parseRecipeJSON(text) {
     return JSON.parse(String(text).replace(/("seed"\s*:\s*)(\d+)/, '$1"$2"'));
   }

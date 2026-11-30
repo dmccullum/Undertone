@@ -764,7 +764,8 @@ import UniformTypeIdentifiers
     }
 
     func importColorLibraryFromPanel() {
-        let panel = NSOpenPanel(); panel.allowedContentTypes = [.json]; panel.allowsMultipleSelection = false
+        // .undertone files, and the .undertone.json and plain .json recipes older versions wrote.
+        let panel = NSOpenPanel(); panel.allowedContentTypes = [.undertoneRecipe, .json]; panel.allowsMultipleSelection = false
         Task {
             guard await panel.present(in: window) == .OK, let url = panel.url else { return }
             do { try importColorLibrary(data: Data(contentsOf: url)) }
@@ -1355,8 +1356,8 @@ import UniformTypeIdentifiers
     }
 
     private func exportRecipe(_ name: String, _ recipe: GradientRecipe) {
-        let panel = NSSavePanel(); panel.allowedContentTypes = [.json]
-        panel.nameFieldStringValue = Self.fileSafe(name) + ".undertone.json"
+        let panel = NSSavePanel(); panel.allowedContentTypes = [.undertoneRecipe]
+        panel.nameFieldStringValue = RecipeFile.fileName(forRecipeNamed: name)
         Task {
             guard await panel.present(in: window) == .OK, let url = panel.url else { return }
             do {
@@ -1368,18 +1369,19 @@ import UniformTypeIdentifiers
     }
 
     func importRecipe() {
-        let panel = NSOpenPanel(); panel.allowedContentTypes = [.json]; panel.allowsMultipleSelection = false
+        // .undertone files, and the .undertone.json and plain .json recipes older versions wrote.
+        let panel = NSOpenPanel(); panel.allowedContentTypes = [.undertoneRecipe, .json]; panel.allowsMultipleSelection = false
         Task {
             guard await panel.present(in: window) == .OK, let url = panel.url else { return }
             importRecipe(from: url)
         }
     }
 
-    private func importRecipe(from url: URL) {
+    /// Adds the recipe in `url` to the library and opens it.
+    func importRecipe(from url: URL) {
         do {
             let recipe = try Self.validatedRecipe(from: Data(contentsOf: url))
-            var name = url.lastPathComponent
-            for suffix in [".json", ".undertone"] where name.lowercased().hasSuffix(suffix) { name = String(name.dropLast(suffix.count)) }
+            let name = RecipeFile.baseName(ofFileNamed: url.lastPathComponent)
             commitRecipe()
             let before = librarySnapshot()
             let seed = Int.random(in: 0...9_999)

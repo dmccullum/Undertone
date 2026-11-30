@@ -47,7 +47,7 @@ final class IntentTests: XCTestCase {
         let image = try XCTUnwrap(NSBitmapImageRep(data: data))
         XCTAssertEqual([image.pixelsWide, image.pixelsHigh], [120, 80])
         for name in ["Dusk.undertone.json", "Dusk.json", "Dusk.undertone", "Dusk.UNDERTONE.JSON"] {
-            XCTAssertEqual(GradientIntentCore.baseName(ofRecipeFileNamed: name), "Dusk", name)
+            XCTAssertEqual(RecipeFile.baseName(ofFileNamed: name), "Dusk", name)
         }
         XCTAssertEqual(GradientIntentCore.fileName(name: "Dusk", recipe: decoded), "Dusk 120x80.png")
     }

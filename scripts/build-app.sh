@@ -91,6 +91,22 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 <key>LSApplicationCategoryType</key><string>public.app-category.graphics-design</string>
 <key>NSHumanReadableCopyright</key><string>Copyright © 2026 Daniel McCullum. Licensed under GPL-3.0.</string>
 <key>NSHighResolutionCapable</key><true/>
+<key>UTExportedTypeDeclarations</key><array><dict>
+<key>UTTypeIdentifier</key><string>com.danielmccullum.Undertone.recipe</string>
+<key>UTTypeDescription</key><string>Undertone Recipe</string>
+<key>UTTypeConformsTo</key><array><string>public.json</string></array>
+<key>UTTypeIconFile</key><string>Undertone</string>
+<key>UTTypeTagSpecification</key><dict>
+<key>public.filename-extension</key><array><string>undertone</string></array>
+</dict>
+</dict></array>
+<key>CFBundleDocumentTypes</key><array><dict>
+<key>CFBundleTypeName</key><string>Undertone Recipe</string>
+<key>CFBundleTypeRole</key><string>Viewer</string>
+<key>LSHandlerRank</key><string>Owner</string>
+<key>CFBundleTypeIconFile</key><string>Undertone</string>
+<key>LSItemContentTypes</key><array><string>com.danielmccullum.Undertone.recipe</string></array>
+</dict></array>
 </dict></plist>
 PLIST
 codesign --force --deep --sign - "$APP"

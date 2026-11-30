@@ -3,10 +3,10 @@
  * Renders Undertone Organic backgrounds to PNG (or JPEG on macOS, through sips).
  *
  *   node render.js --colors 0A1730,2068FF,B8CFEA --flow pull --seed 7 --size 4x5 --out bg.png
- *   node render.js --recipe "Harbor Hush.undertone.json" --size 1x1,4x5,9x16 --out out/harbor
+ *   node render.js --recipe "Harbor Hush.undertone" --size 1x1,4x5,9x16 --out out/harbor
  *
  * Options
- *   --recipe FILE      .undertone.json exported from the app (other options override its values)
+ *   --recipe FILE      .undertone (or older .undertone.json) exported from the app (other options override its values)
  *   --colors HEX,...   colors for a new recipe; points are placed from --seed
  *   --ring             place --colors on an even ring instead of seeded positions
  *   --flow NAME        still | pull | wave | classic
@@ -22,7 +22,7 @@
  *   --scale N          multiply preset sizes (e.g. 2 for 2160x2700 at 4x5)
  *   --format png|jpg   jpg needs macOS sips
  *   --out PATH         file, or a base path when rendering several sizes ("-1x1.png" is appended)
- *   --save-recipe      also write <out>.undertone.json, importable in the app
+ *   --save-recipe      also write <out>.undertone, importable in the app
  *
  * Prints one JSON line per file written.
  */
@@ -166,7 +166,7 @@ function main() {
   }
 
   if (args["save-recipe"]) {
-    const recipeFile = `${base}.undertone.json`;
+    const recipeFile = `${base}.undertone`;
     const first = sizes[0];
     fs.writeFileSync(recipeFile, Undertone.toRecipeJSON(Object.assign({}, recipe, { width: first.width, height: first.height })));
     console.log(JSON.stringify({ recipe: path.resolve(recipeFile) }));

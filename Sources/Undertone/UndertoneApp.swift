@@ -7,7 +7,11 @@ final class UndertoneAppDelegate: NSObject, NSApplicationDelegate {
     private var observer: NSObjectProtocol?
     /// The studio model, handed over by the App once its window appears: the delegate is created
     /// before the App's state exists. Weak, so the delegate never keeps the model alive.
-    weak var model: StudioModel?
+    weak var model: StudioModel? {
+        didSet { openPendingRecipes() }
+    }
+    /// Recipe files that arrived before the model did (a double-click that launched the app).
+    private var pendingRecipes: [URL] = []
     /// Shows the studio window again after it was closed.
     var showStudio: (() -> Void)?
 
@@ -22,6 +26,31 @@ final class UndertoneAppDelegate: NSObject, NSApplicationDelegate {
         }
         Task {
             NSApplication.shared.windows.forEach { UndertoneAppDelegate.style($0) }
+        }
+    }
+
+    /// Recipes double-clicked in Finder or dropped on the Dock icon join the library and open.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        pendingRecipes += urls.filter(RecipeFile.isRecipeFile)
+        openPendingRecipes()
+    }
+
+    private func openPendingRecipes() {
+        guard let model, !pendingRecipes.isEmpty else { return }
+        let urls = pendingRecipes
+        pendingRecipes = []
+        urls.forEach { model.importRecipe(from: $0) }
+        showStudioWindow()
+    }
+
+    /// Brings the studio window forward, opening it again if it was closed.
+    private func showStudioWindow() {
+        if let studio = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("studio") == true }) {
+            if studio.isMiniaturized { studio.deminiaturize(nil) }
+            studio.makeKeyAndOrderFront(nil)
+            NSApp.activate()
+        } else {
+            showStudio?()
         }
     }
 
@@ -52,13 +81,7 @@ final class UndertoneAppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func newGradient() {
         model?.newGradient()
-        if let studio = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("studio") == true }) {
-            if studio.isMiniaturized { studio.deminiaturize(nil) }
-            studio.makeKeyAndOrderFront(nil)
-            NSApp.activate()
-        } else {
-            showStudio?()
-        }
+        showStudioWindow()
     }
 
     @objc private func copyImage() { model?.copyImage() }
