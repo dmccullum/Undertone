@@ -86,7 +86,7 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 <key>NSAccentColorName</key><string>AccentColor</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>1.0.1</string>
-<key>CFBundleVersion</key><string>6</string>
+<key>CFBundleVersion</key><string>7</string>
 <key>LSMinimumSystemVersion</key><string>26.0</string>
 <key>LSApplicationCategoryType</key><string>public.app-category.graphics-design</string>
 <key>NSHumanReadableCopyright</key><string>Copyright © 2026 Daniel McCullum. Licensed under GPL-3.0.</string>
