@@ -85,7 +85,7 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 <key>CFBundleIconName</key><string>Undertone</string>
 <key>NSAccentColorName</key><string>AccentColor</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.1.0</string>
+<key>CFBundleShortVersionString</key><string>1.0.0</string>
 <key>CFBundleVersion</key><string>5</string>
 <key>LSMinimumSystemVersion</key><string>26.0</string>
 <key>LSApplicationCategoryType</key><string>public.app-category.graphics-design</string>
@@ -109,5 +109,22 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 </dict></array>
 </dict></plist>
 PLIST
-codesign --force --deep --sign - "$APP"
+# Local builds are ad hoc signed. For a release, set SIGN_IDENTITY (scripts/release.sh does) to sign
+# with the hardened runtime and a secure timestamp, nested code first, then the app. No --deep.
+SIGN_IDENTITY="${SIGN_IDENTITY:--}"
+if [[ "$SIGN_IDENTITY" == "-" ]]; then
+    codesign --force --sign - "$APP"
+else
+    SIGN_ARGS=(--force --sign "$SIGN_IDENTITY" --options runtime --timestamp)
+    ENTITLEMENTS=(Resources/Undertone.entitlements(N))
+    # Nested bundles and loose Mach-O files, deepest paths first.
+    for nested in ${(On)${(f)"$(find "$APP/Contents" -mindepth 1 \
+            \( -name '*.framework' -o -name '*.xpc' -o -name '*.appex' -o -name '*.app' -o -name '*.dylib' \
+               -o \( -type f -perm -u+x ! -path "$APP/Contents/MacOS/Undertone" \) \) -prune -print)"}}; do
+        [[ -d "$nested" ]] || file -b "$nested" | grep -q Mach-O || continue
+        codesign "${SIGN_ARGS[@]}" "$nested"
+    done
+    codesign "${SIGN_ARGS[@]}" ${ENTITLEMENTS:+--entitlements "$ENTITLEMENTS[1]"} "$APP"
+    codesign --verify --strict --verbose=2 "$APP"
+fi
 echo "$APP"
