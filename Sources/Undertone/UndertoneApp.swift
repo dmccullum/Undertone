@@ -1,5 +1,6 @@
 import AppKit
 import DMKit
+import DMUpdates
 import SwiftUI
 import UndertoneKit
 
@@ -167,6 +168,7 @@ struct UndertoneApp: App {
         .commands {
             // AboutScene doesn't add App › About; it comes from here, opening the About window.
             AboutCommands()
+            UpdateCommands()
             FamilyHelpCommands(
                 help: URL(string: "https://github.com/dmccullum/Undertone/blob/main/docs/USAGE.md")!,
                 keyboardShortcuts: .url(URL(string: "https://github.com/dmccullum/Undertone#keyboard-shortcuts")!),

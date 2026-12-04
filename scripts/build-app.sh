@@ -85,7 +85,7 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 <key>CFBundleIconName</key><string>Undertone</string>
 <key>NSAccentColorName</key><string>AccentColor</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1.0.0</string>
+<key>CFBundleShortVersionString</key><string>1.0.1</string>
 <key>CFBundleVersion</key><string>6</string>
 <key>LSMinimumSystemVersion</key><string>26.0</string>
 <key>LSApplicationCategoryType</key><string>public.app-category.graphics-design</string>
@@ -107,12 +107,19 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 <key>CFBundleTypeIconFile</key><string>Undertone</string>
 <key>LSItemContentTypes</key><array><string>com.danielmccullum.Undertone.recipe</string></array>
 </dict></array>
+<key>SUFeedURL</key><string>https://apps.danielm.cc/undertone/appcast.xml</string>
+<key>SUPublicEDKey</key><string>mDS+2N2Uy9im/721sIJ8aPTsTdQ5QmMxefi8pzZjaT4=</string>
+<key>SUEnableAutomaticChecks</key><true/>
+<key>SUScheduledCheckInterval</key><integer>86400</integer>
+<key>SUAllowsAutomaticUpdates</key><true/>
+<key>SUAutomaticallyUpdate</key><false/>
 </dict></plist>
 PLIST
 # Local builds are ad hoc signed. For a release, set SIGN_IDENTITY (scripts/release.sh does) to sign
 # with the hardened runtime and a secure timestamp, nested code first, then the app. No --deep.
 SIGN_IDENTITY="${SIGN_IDENTITY:--}"
 if [[ "$SIGN_IDENTITY" == "-" ]]; then
+    ../DMKit/tools/embed-sparkle.sh "$APP" .build/release -
     codesign --force --sign - "$APP"
 else
     SIGN_ARGS=(--force --sign "$SIGN_IDENTITY" --options runtime --timestamp)
@@ -124,6 +131,8 @@ else
         [[ -d "$nested" ]] || file -b "$nested" | grep -q Mach-O || continue
         codesign "${SIGN_ARGS[@]}" "$nested"
     done
+    # Sparkle goes in after the loop above, which would re-sign its XPC services without their entitlements.
+    ../DMKit/tools/embed-sparkle.sh "$APP" .build/release "$SIGN_IDENTITY"
     codesign "${SIGN_ARGS[@]}" ${ENTITLEMENTS:+--entitlements "$ENTITLEMENTS[1]"} "$APP"
     codesign --verify --strict --verbose=2 "$APP"
 fi

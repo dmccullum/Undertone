@@ -1,13 +1,22 @@
 {
-  "originHash" : "20b4df7d0b3dffb4554bfa9fa0a637c886683f117bd59b6674e1b2aa0ec68019",
+  "originHash" : "2799a4359b7a7a079f4891a3515eb695f64205d38deb40411a51bbb0539181fd",
   "pins" : [
     {
       "identity" : "dmkit",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/dmccullum/DMKit.git",
       "state" : {
-        "revision" : "a77e75290c0e2d34adff06da5054e7e0e8dc9234",
-        "version" : "1.0.0"
+        "revision" : "82fa02d74d0066edccb00d55cda618563af3b50b",
+        "version" : "1.1.0"
+      }
+    },
+    {
+      "identity" : "sparkle",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/sparkle-project/Sparkle",
+      "state" : {
+        "revision" : "ab7d71291238df6e0492143b120c9b696a35f603",
+        "version" : "2.10.1"
       }
     }
   ],
