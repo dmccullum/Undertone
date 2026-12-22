@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Renders Undertone Organic backgrounds to PNG (or JPEG on macOS, through sips).
+ * Renders Undertone Organic backgrounds to PNG or JPEG.
  *
  *   node render.js --colors 0A1730,2068FF,B8CFEA --flow pull --seed 7 --size 4x5 --out bg.png
  *   node render.js --recipe "Harbor Hush.undertone" --size 1x1,4x5,9x16 --out out/harbor
@@ -20,7 +20,7 @@
  *                      9x16 (1080x1920), 16x9 (1920x1080), instagram (2160x2880),
  *                      square (2048x2048), story (1440x2560). Default: the recipe's size.
  *   --scale N          multiply preset sizes (e.g. 2 for 2160x2700 at 4x5)
- *   --format png|jpg   jpg needs macOS sips
+ *   --format png|jpg   jpg converts with macOS sips; elsewhere with Chrome or Edge, when playwright-core is installed
  *   --out PATH         file, or a base path when rendering several sizes ("-1x1.png" is appended)
  *   --save-recipe      also write <out>.undertone, importable in the app
  *   --tiles N          carousel: treat the recipe as one strip N cards wide and write N files
@@ -113,7 +113,44 @@ function parseSize(token, scale) {
   return { label: `${match[1]}x${match[2]}`, width: +match[1], height: +match[2] };
 }
 
-function main() {
+// JPEG at quality 95: sips on a Mac; where there is no sips (Windows, Linux), Chrome or Edge through playwright-core,
+// which the Brand Library copy of this skill has two folders up.
+async function writeJPEG(png, file) {
+  const temp = `${file}.tmp.png`;
+  fs.writeFileSync(temp, png);
+  try {
+    execFileSync("sips", ["-s", "format", "jpeg", "-s", "formatOptions", "95", temp, "--out", file], { stdio: "ignore" });
+    return;
+  } catch (e) {
+    if (e.code !== "ENOENT") throw e;
+  } finally {
+    fs.unlinkSync(temp);
+  }
+  let chromium;
+  try { ({ chromium } = require("playwright-core")); } catch {
+    throw new Error("JPEG needs macOS, or playwright-core with Chrome or Edge. Use --format png instead.");
+  }
+  let browser;
+  for (const options of [{}, { channel: "chrome" }, { channel: "msedge" }]) {
+    try { browser = await chromium.launch(options); break; } catch { /* try the next browser */ }
+  }
+  if (!browser) throw new Error("JPEG needs Chrome or Edge on this machine. Use --format png instead.");
+  try {
+    const page = await browser.newPage();
+    const jpeg = await page.evaluate(async (data) => {
+      const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+      const canvas = document.createElement("canvas");
+      canvas.width = bitmap.width; canvas.height = bitmap.height;
+      canvas.getContext("2d").drawImage(bitmap, 0, 0);
+      return canvas.toDataURL("image/jpeg", 0.95).split(",")[1];
+    }, png.toString("base64"));
+    fs.writeFileSync(file, Buffer.from(jpeg, "base64"));
+  } finally {
+    await browser.close();
+  }
+}
+
+async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help || (!args.recipe && !args.colors)) {
     process.stdout.write(fs.readFileSync(__filename, "utf8").split("*/")[0].replace(/^#!.*\n\/\*\n?/, ""));
@@ -161,12 +198,8 @@ function main() {
       const file = `${base}-${String(i + 1).padStart(2, "0")}.${format}`;
       const started = Date.now();
       const png = encodePNG(Undertone.render(recipe, size.width, size.height, { index: i, count: tiles }), size.width, size.height);
-      if (format === "jpg") {
-        const temp = `${file}.tmp.png`;
-        fs.writeFileSync(temp, png);
-        execFileSync("sips", ["-s", "format", "jpeg", "-s", "formatOptions", "95", temp, "--out", file], { stdio: "ignore" });
-        fs.unlinkSync(temp);
-      } else fs.writeFileSync(file, png);
+      if (format === "jpg") await writeJPEG(png, file);
+      else fs.writeFileSync(file, png);
       console.log(JSON.stringify({ file: path.resolve(file), width: size.width, height: size.height, tile: i + 1, ms: Date.now() - started }));
     }
     return;
@@ -177,14 +210,8 @@ function main() {
     const started = Date.now();
     const pixels = Undertone.render(recipe, size.width, size.height);
     const png = encodePNG(pixels, size.width, size.height);
-    if (format === "jpg") {
-      const temp = `${file}.tmp.png`;
-      fs.writeFileSync(temp, png);
-      execFileSync("sips", ["-s", "format", "jpeg", "-s", "formatOptions", "95", temp, "--out", file], { stdio: "ignore" });
-      fs.unlinkSync(temp);
-    } else {
-      fs.writeFileSync(file, png);
-    }
+    if (format === "jpg") await writeJPEG(png, file);
+    else fs.writeFileSync(file, png);
     console.log(JSON.stringify({ file: path.resolve(file), width: size.width, height: size.height, ms: Date.now() - started }));
   }
 
@@ -196,9 +223,7 @@ function main() {
   }
 }
 
-try {
-  main();
-} catch (error) {
+main().catch((error) => {
   console.error(error.message);
   process.exit(1);
-}
+});

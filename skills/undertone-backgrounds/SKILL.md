@@ -51,7 +51,7 @@ node ~/.claude/skills/undertone-backgrounds/scripts/render.js \
   `.png`/`.jpg` `--out` writes exactly that file.
 - `--recipe file.undertone` renders a recipe from the app (`.undertone.json` and `.json` files work too); other flags override its values.
 - `--ring` places `--colors` evenly on a ring instead of at seeded positions.
-- `--format jpg` converts through macOS `sips` at quality 95.
+- `--format jpg` converts at quality 95: through `sips` on a Mac, through Chrome or Edge elsewhere (needs `playwright-core`).
 - `--save-recipe` writes `<out>.undertone`; File → Import Recipe in the app opens it for
   hand-tuning.
 - `--tiles N` renders a carousel background: the recipe is one strip N cards wide, written as
